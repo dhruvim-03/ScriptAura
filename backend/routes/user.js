@@ -7,8 +7,6 @@ const { authenticateToken } = require("./userAuth");
 //SIGN UP
 
 router.post("/sign-up", async (req, res) => {
-    console.log(req.body);
-
     try {
         const { username, fullName, email, password, address, avatar } = req.body;
 
@@ -69,7 +67,7 @@ router.post("/sign-up", async (req, res) => {
             message: "Sign Up Successful",
         });
     } catch (error) {
-        console.log(error);
+        console.error(error);
 
         return res.status(500).json({
             message: "Internal Server Error",
@@ -79,8 +77,6 @@ router.post("/sign-up", async (req, res) => {
 
 //SIGN IN
 router.post("/sign-in", async (req, res) => {
-    console.log(req.body);
-
     try {
         const { username, password } = req.body;
 
@@ -111,9 +107,14 @@ router.post("/sign-in", async (req, res) => {
             { role: existingUser.role },
         ];
 
+        const jwtSecret = process.env.JWT_SECRET;
+        if (!jwtSecret) {
+            return res.status(500).json({ message: "Authentication is not configured" });
+        }
+
         const token = jwt.sign(
-            { authClaims },
-            "bookStore123",
+            { id: existingUser._id.toString(), role: existingUser.role, authClaims },
+            jwtSecret,
             { expiresIn: "30d" }
         );
 
@@ -123,7 +124,7 @@ router.post("/sign-in", async (req, res) => {
             token,
         });
     } catch (error) {
-        console.log(error);
+        console.error(error);
 
         return res.status(500).json({
             message: "Internal Server Error",
@@ -134,7 +135,7 @@ router.post("/sign-in", async (req, res) => {
 //GET USER INFORMATION
 router.get("/get-user-information",authenticateToken,async (req, res) => {
   try{
-        const { id } = req.headers;
+        const id = req.user.id;
         const data = await User.findById(id).select('-password');
         return res.status(200).json(data);
     } catch (error) {
@@ -148,7 +149,7 @@ router.get("/get-user-information",authenticateToken,async (req, res) => {
 //UPDATE ADDRESS
 router.put("/update-address", authenticateToken, async (req, res) => {
   try {
-   const {id}=req.headers;
+   const id = req.user.id;
    const {address}=req.body;
    await User.findByIdAndUpdate(id, {address:address});
    return res.status(200).json({message:"Address Updated Successfully"});

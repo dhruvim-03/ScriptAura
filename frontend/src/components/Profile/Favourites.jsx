@@ -20,20 +20,16 @@ const Favourites = () => {
     authorization: `Bearer ${localStorage.getItem("token")}`,
   });
 
-  const fetchFavourites = async () => {
-    try {
-      const response = await api.get(
-        "/api/v1/get-favourite-books",
-        { headers: getHeaders() }
-      );
-      setFavouriteBooks((response.data.data || []).filter(Boolean));
-    } catch (error) {
-      console.error("Failed to fetch favourites:", error);
-    }
-  };
-
   useEffect(() => {
-    fetchFavourites();
+    let active = true;
+    api.get("/api/v1/get-favourite-books", { headers: getHeaders() }).then((response) => {
+      if (active) setFavouriteBooks((response.data.data || []).filter(Boolean));
+    }).catch((error) => {
+      console.error("Failed to fetch favourites:", error);
+      if (active) setFavouriteBooks([]);
+    });
+
+    return () => { active = false; };
   }, []);
 
   const handleRemove = async (bookid) => {

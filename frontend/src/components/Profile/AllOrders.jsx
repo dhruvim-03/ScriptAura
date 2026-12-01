@@ -21,22 +21,23 @@ const AllOrders = () => {
     authorization: `Bearer ${localStorage.getItem("token")}`,
   };
 
-  const fetchOrders = async () => {
-    try {
-      const response = await api.get("/api/v1/get-all-orders",
-        { headers }
-      );
-      setOrders(response.data.data || []);
-    } catch (error) {
-      console.error("Failed to fetch all orders:", error);
-      setOrders([]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    fetchOrders();
+    let active = true;
+    api.get("/api/v1/get-all-orders", {
+      headers: {
+        id: localStorage.getItem("id"),
+        authorization: `Bearer ${localStorage.getItem("token")}`,
+      },
+    }).then((response) => {
+      if (active) setOrders(response.data.data || []);
+    }).catch((error) => {
+      console.error("Failed to fetch all orders:", error);
+      if (active) setOrders([]);
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
+
+    return () => { active = false; };
   }, []);
 
   const handleStatusChange = async (orderId, newStatus) => {

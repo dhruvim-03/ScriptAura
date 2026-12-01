@@ -5,19 +5,26 @@ import Loader from "../Loader/Loader";
 
 const UserOrderHistory = () => {
   const [OrderHistory, setOrderHistory] = useState(null);
-  const [paymentDetails, setPaymentDetails] = useState({});
-
-  const headers = {
-    id: localStorage.getItem("id"),
-    authorization: `Bearer ${localStorage.getItem("token")}`,
-  };
+  const [paymentDetails] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("orderPaymentDetails") || "{}");
+    } catch (error) {
+      console.error("Failed to load payment details from storage:", error);
+      return {};
+    }
+  });
 
   useEffect(() => {
     const fetchOrders = async () => {
       try {
         const response = await api.get(
           "/api/v1/get-order-history",
-          { headers }
+          {
+            headers: {
+              id: localStorage.getItem("id"),
+              authorization: `Bearer ${localStorage.getItem("token")}`,
+            },
+          }
         );
         setOrderHistory(response.data.data);
       } catch (error) {
@@ -25,14 +32,6 @@ const UserOrderHistory = () => {
         setOrderHistory([]);
       }
     };
-
-    // Load persisted payment mode/price details from localStorage
-    try {
-      const stored = JSON.parse(localStorage.getItem("orderPaymentDetails") || "{}");
-      setPaymentDetails(stored);
-    } catch (e) {
-      console.error("Failed to load payment details from storage:", e);
-    }
 
     fetchOrders();
   }, []);

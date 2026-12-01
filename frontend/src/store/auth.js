@@ -3,8 +3,8 @@ import { createSlice } from "@reduxjs/toolkit";
 const authSlice = createSlice({
   name: "auth",
   initialState: {
-    isLoggedIn: !!localStorage.getItem("token") && !!localStorage.getItem("id"),
-    role: localStorage.getItem("role") || "user",
+    isLoggedIn: false,
+    role: "user",
   },
   reducers: {
     login(state) {
@@ -12,6 +12,7 @@ const authSlice = createSlice({
     },
     logout(state) {
       state.isLoggedIn = false;
+      state.role = "user";
     },
     changeRole(state, action) {
       const role = action.payload;

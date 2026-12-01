@@ -75,8 +75,10 @@ const LogIn = () => {
     } catch (err) {
       if (err.response?.data?.message) {
         setError(err.response.data.message);
+      } else if (err.code === "ERR_NETWORK" || err.code === "ECONNABORTED") {
+        setError("Can't reach the bookstore API. Make sure the backend is running on port 1000.");
       } else {
-        setError("Invalid credentials or server is offline.");
+        setError("Sign-in failed. Please check your details and try again.");
       }
     } finally {
       setLoading(false);

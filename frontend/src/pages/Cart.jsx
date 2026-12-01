@@ -28,6 +28,7 @@ const CheckoutModal = ({ totalAmount, cartItems, onClose, onSuccess }) => {
   const [paymentMethod, setPaymentMethod] = useState("COD"); 
   const [checkoutStep, setCheckoutStep] = useState("info"); 
   const [selectedUpiApp, setSelectedUpiApp] = useState("GPay");
+  const [receiptNo, setReceiptNo] = useState("");
   
   const [formData, setFormData] = useState({
     name: "",
@@ -133,6 +134,7 @@ const CheckoutModal = ({ totalAmount, cartItems, onClose, onSuccess }) => {
     try {
       const success = await onSuccess(paymentMethod, shippingCharges);
       if (success) {
+        setReceiptNo(`SA-${Math.floor(100000 + Math.random() * 900000)}`);
         setCheckoutStep("success");
       } else {
         setCheckoutStep("failure");
@@ -416,7 +418,7 @@ const CheckoutModal = ({ totalAmount, cartItems, onClose, onSuccess }) => {
               </div>
               <div className="bg-stone-50 border border-stone-200 rounded-xl p-4 w-full max-w-sm text-left text-xs font-mono space-y-1 text-stone-500">
                 <div className="flex justify-between"><span className="font-semibold">Payment Mode:</span> <span>{paymentMethod === "COD" ? "Cash on Delivery" : "Online Payment"}</span></div>
-                <div className="flex justify-between"><span className="font-semibold">Receipt No:</span> <span>SA-{Math.floor(100000 + Math.random() * 900000)}</span></div>
+                <div className="flex justify-between"><span className="font-semibold">Receipt No:</span> <span>{receiptNo}</span></div>
                 <div className="flex justify-between"><span className="font-semibold">Payment Status:</span> <span className={`${paymentMethod === "COD" ? "text-amber-600" : "text-green-600"} font-bold`}>{paymentMethod === "COD" ? "PENDING" : "PAID"}</span></div>
                 <div className="flex justify-between"><span className="font-semibold">Delivery Fee:</span> <span>₹{shippingCharges}</span></div>
               </div>
@@ -508,7 +510,9 @@ const CheckoutModal = ({ totalAmount, cartItems, onClose, onSuccess }) => {
 
 const Cart = () => {
   const [Cart, setCart] = useState(null);
-  const [Total, setTotal] = useState(0);
+  const [cartError, setCartError] = useState("");
+  const [cartRetry, setCartRetry] = useState(0);
+  const Total = Cart?.reduce((sum, item) => sum + (Number(item?.price) || 0), 0) || 0;
   const navigate = useNavigate();
   const [toast, setToast] = useState({ show: false, message: "" });
   const [deletingId, setDeletingId] = useState("");
@@ -528,28 +532,31 @@ const Cart = () => {
   });
 
   useEffect(() => {
-    const fetchCart = async () => {
-      try {
-        const response = await api.get(
-          "/api/v1/get-user-cart",
-          { headers: getHeaders() }
-        );
+    let active = true;
+    api.get("/api/v1/get-user-cart", {
+      headers: {
+        id: localStorage.getItem("id"),
+        authorization: `Bearer ${localStorage.getItem("token")}`,
+      },
+    })
+      .then((response) => {
+        if (!active) return;
         setCart((response.data.data || []).filter(Boolean));
-      } catch (error) {
-        console.error("Error fetching cart:", error);
-      }
-    };
-    fetchCart();
-  }, []);
+        setCartError("");
+      })
+      .catch((error) => {
+        console.error("Error fetching cart:", error.response?.data || error.message);
+        if (!active) return;
+        setCart([]);
+        setCartError(
+          error.response?.status === 401 || error.response?.status === 403
+            ? "Your sign-in has expired. Sign in again to load your cart."
+            : error.response?.data?.message || "We couldn't load your cart. Check your connection and try again."
+        );
+      });
 
-  useEffect(() => {
-    if (Cart && Cart.length > 0) {
-      const tempTotal = Cart.reduce((sum, items) => sum + (items ? (Number(items.price) || 0) : 0), 0);
-      setTotal(tempTotal);
-    } else {
-      setTotal(0);
-    }
-  }, [Cart]);
+    return () => { active = false; };
+  }, [cartRetry]);
 
   const deleteItem = async (bookid) => {
     if (!bookid || deletingId) return;
@@ -571,7 +578,7 @@ const Cart = () => {
   };
 
   /* Checkout process payment success handler - registers order in DB & logs details in localStorage */
-  const handleCheckoutSuccess = async (paymentMethod, shippingCharges) => {
+  const handleCheckoutSuccess = async (paymentMethod) => {
     if (!Cart?.length || ordering) return false;
     setOrdering(true);
     try {
@@ -630,6 +637,21 @@ const Cart = () => {
 
   if (!Cart) {
     return <Loader />;
+  }
+
+  if (cartError) {
+    return (
+      <main className="min-h-[70vh] flex flex-col items-center justify-center gap-4 bg-amber-50 px-6 text-center">
+        <h1 className="text-2xl font-semibold text-stone-800">Your cart couldn't load</h1>
+        <p className="max-w-md text-stone-600">{cartError}</p>
+        <div className="flex gap-3">
+          <button onClick={() => { setCart(null); setCartError(""); setCartRetry((count) => count + 1); }} className="rounded-lg bg-[#7A8F6A] px-5 py-2 font-semibold text-white hover:bg-[#5E7151]">Try again</button>
+          {(cartError.includes("sign-in") || cartError.includes("Sign in")) && (
+            <button onClick={() => navigate("/login")} className="rounded-lg border border-stone-400 px-5 py-2 font-semibold text-stone-700">Sign in</button>
+          )}
+        </div>
+      </main>
+    );
   }
 
   return (

@@ -13,16 +13,17 @@ const Profile = () => {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const headers = {
-    id: localStorage.getItem("id"),
-    authorization: `Bearer ${localStorage.getItem("token")}`,
-  };
   useEffect(() => {
     const fetchProfile = async () => {
       try {
         const response = await api.get(
           "/api/v1/get-user-information",
-          { headers }
+          {
+            headers: {
+              id: localStorage.getItem("id"),
+              authorization: `Bearer ${localStorage.getItem("token")}`,
+            },
+          }
         );
 
         setProfile(response.data);

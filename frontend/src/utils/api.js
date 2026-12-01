@@ -7,7 +7,8 @@ const API_URL =
 const api = axios.create({
   baseURL: API_URL,
   withCredentials: true,
-  timeout: 30000,
+  // Render's free instances can take about a minute to wake from sleep.
+  timeout: 75000,
 });
 
 console.log("Centralized API URL initialized as:", API_URL);

@@ -148,8 +148,10 @@ const SignUp = () => {
     } catch (err) {
       if (err.response?.data?.message) {
         setError(err.response.data.message);
+      } else if (err.code === "ERR_NETWORK" || err.code === "ECONNABORTED") {
+        setError("Can't reach the bookstore API. Make sure the backend is running on port 1000.");
       } else {
-        setError("Something went wrong. Please try again.");
+        setError("Account creation failed. Please try again.");
       }
     } finally {
       setLoading(false);

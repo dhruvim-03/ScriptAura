@@ -6,10 +6,10 @@ const Settings = () => {
   const [Value, setValue] = useState({ address: "" });
   const [ProfileData, setProfileData] = useState(null);
 
-  const headers = {
+  const getHeaders = () => ({
     id: localStorage.getItem("id"),
     authorization: `Bearer ${localStorage.getItem("token")}`,
-  };
+  });
 
   const change = (e) => {
     const { name, value } = e.target;
@@ -21,7 +21,7 @@ const Settings = () => {
       try {
         const response = await api.get(
           "/api/v1/get-user-information",
-          { headers }
+          { headers: getHeaders() }
         );
 
         setProfileData(response.data);
@@ -39,7 +39,7 @@ const Settings = () => {
       const response = await api.put(
         "/api/v1/update-address",
         Value,
-        { headers }
+        { headers: getHeaders() }
       );
 
       console.log(response);

@@ -1,5 +1,5 @@
 const router=require("express").Router();
-const { authenticateToken }=require("./userAuth");
+const { authenticateToken, requireAdmin }=require("./userAuth");
 const Book=require("../models/book");
 const Order=require("../models/order");
 const User=require("../models/user");
@@ -7,7 +7,7 @@ const User=require("../models/user");
 //PLACE ORDER
 router.post("/place-order", authenticateToken, async (req, res) => {
   try { 
-        const { id } = req.headers;
+        const id = req.user.id;
         const { order } = req.body;
         for (const orderData of order) {
         const newOrder = new Order({ user: id, book: orderData._id });
@@ -30,7 +30,7 @@ router.post("/place-order", authenticateToken, async (req, res) => {
 //GET ORDER HISTORY OF A PARTICULAR USER
 router.get("/get-order-history", authenticateToken, async (req, res) => {
   try {
-    const { id } = req.headers;
+    const id = req.user.id;
     const userData = await User.findById(id).populate({
       path: "orders",
       populate: { path: "book" },
@@ -48,7 +48,7 @@ router.get("/get-order-history", authenticateToken, async (req, res) => {
 });
 
 //GET ALL ORDERS- ADMIN
-router.get("/get-all-orders", authenticateToken, async (req, res) => {
+router.get("/get-all-orders", authenticateToken, requireAdmin, async (req, res) => {
   try {
     const userData = await Order.find()
       .populate({
@@ -56,6 +56,7 @@ router.get("/get-all-orders", authenticateToken, async (req, res) => {
       })
       .populate({
         path: "user",
+        select: "username fullName email",
       })
       .sort({ createdAt: -1 });
 
@@ -70,7 +71,7 @@ router.get("/get-all-orders", authenticateToken, async (req, res) => {
 });
 
 //UPDATE ORDER - ADMIN
-router.put("/update-status/:id", authenticateToken, async (req, res) => {
+router.put("/update-status/:id", authenticateToken, requireAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     await Order.findByIdAndUpdate(id, { status: req.body.status });

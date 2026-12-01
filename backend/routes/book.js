@@ -7,9 +7,7 @@ const { authenticateToken } = require("./userAuth");
 // add book - admin only
 router.post("/add-book", authenticateToken, async (req, res) => {
   try {
-    console.log(req.body);
-    const { id } = req.headers;
-    const user = await User.findById(id);
+    const user = await User.findById(req.user.id);
 
     // check if user exists
     if (!user) {
@@ -45,9 +43,10 @@ router.post("/add-book", authenticateToken, async (req, res) => {
 //UPDATE BOOK - ADMIN
 router.put("/update-book", authenticateToken, async (req, res) => {
   try {
-    const { id, bookid } = req.headers;
+    const { bookid } = req.headers;
 
-    const user = await User.findById(id);
+    const user = await User.findById(req.user.id);
+    if (!user) return res.status(404).json({ message: "User not found" });
 
     if (user.role !== "admin") {
       return res
@@ -79,10 +78,9 @@ router.put("/update-book", authenticateToken, async (req, res) => {
 //DELETE BOOK-ADMIN
 router.delete("/delete-book", authenticateToken, async (req, res) => {
   try {
-    console.log("Headers:", req.headers);
-    console.log("Book ID:", req.headers.bookid);
-    const { id, bookid } = req.headers;
-    const user = await User.findById(id);
+    const { bookid } = req.headers;
+    const user = await User.findById(req.user.id);
+    if (!user) return res.status(404).json({ message: "User not found" });
     if (user.role !== "admin") {
       return res
         .status(403)

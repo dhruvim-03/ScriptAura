@@ -3,9 +3,12 @@ import { useSelector } from "react-redux";
 import logo from "../../assets/logo.png";
 import { Link, useLocation } from "react-router-dom";
 import { AiOutlineClose, AiOutlineMenu } from "react-icons/ai";
+import { useDispatch } from "react-redux";
+import { authActions } from "../../store/auth";
 
 const Navbar = () => {
   const auth = useSelector((state) => state.auth);
+  const dispatch = useDispatch();
   const location = useLocation();
   const currentPath = location.pathname;
 
@@ -35,6 +38,15 @@ const Navbar = () => {
   });
 
   const [MobileNav, setMobileNav] = useState("hidden");
+
+  const handleLogout = () => {
+    localStorage.removeItem("id");
+    localStorage.removeItem("token");
+    localStorage.removeItem("role");
+    dispatch(authActions.logout());
+    dispatch(authActions.changeRole("user"));
+    setMobileNav("hidden");
+  };
 
   useEffect(() => {
     if (MobileNav === "block") {
@@ -74,6 +86,12 @@ const Navbar = () => {
               {item.title}
             </Link>
           ))}
+
+          {auth?.isLoggedIn && (
+            <button onClick={handleLogout} className="text-amber-100 hover:text-amber-200 font-medium transition-colors" type="button">
+              Log out
+            </button>
+          )}
 
           {!auth?.isLoggedIn && (
             <div className="flex items-center gap-4 border-l border-stone-800 ps-6">
@@ -154,6 +172,12 @@ const Navbar = () => {
               {item.title}
             </Link>
           ))}
+
+          {auth?.isLoggedIn && (
+            <button onClick={handleLogout} className="text-amber-100 text-xl font-bold tracking-[0.2em] uppercase hover:text-amber-200" type="button">
+              Log out
+            </button>
+          )}
 
           {!auth?.isLoggedIn && (
             <div className="flex flex-col gap-4 w-64 mt-4">

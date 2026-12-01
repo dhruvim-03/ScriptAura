@@ -13,7 +13,6 @@ import { MdEditSquare } from "react-icons/md";
 const ViewBookDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  console.log("Book ID:", id);
   const [Data, setData] = useState(() => {
     try {
       const recent = JSON.parse(localStorage.getItem("recent_books") || "[]");
@@ -52,8 +51,6 @@ const ViewBookDetails = () => {
     id: localStorage.getItem("id"),
     authorization: `Bearer ${localStorage.getItem("token")}`,
   };
-
-  console.log("HEADERS:", headers);
 
   return headers;
 };
@@ -154,7 +151,6 @@ const ViewBookDetails = () => {
     if (actionPending || isInCart) return;
     setActionPending("cart");
     try {
-      console.log("BOOK ID:", id);
       const response = await api.put(
         "/api/v1/add-to-cart",
         {},
@@ -166,15 +162,15 @@ const ViewBookDetails = () => {
         }
       );
       triggerToast(response.data.message);
-      if (response.data.message === "Book added to cart") {
+      if (response.data.status === "Success") {
         setIsInCart(true);
       }
     } catch (error) {
-      console.log("ADD TO CART ERROR:", error);
-      console.log("RESPONSE:", error.response);
-      console.log("DATA:", error.response?.data);
-
-      triggerToast("An error occurred. Please try again.");
+      console.error("Failed to add book to cart:", error.response?.data || error.message);
+      const message = error.response?.status === 401 || error.response?.status === 403
+        ? "Your sign-in has expired. Please sign in again."
+        : error.response?.data?.message || "We couldn't add this book. Check your connection and try again.";
+      triggerToast(message);
     } finally {
       setActionPending("");
     }

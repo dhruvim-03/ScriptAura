@@ -5,8 +5,8 @@ const { authenticateToken } = require("./userAuth");
 // Add book to favourites
 router.put("/add-book-to-favourite", authenticateToken, async (req, res) => {
   try {
-    const { bookid, id } = req.headers;
-    const userData = await User.findById(id);
+    const { bookid } = req.headers;
+    const userData = await User.findById(req.user.id);
     if (!userData) {
       return res.status(404).json({ message: "User not found" });
     }
@@ -14,7 +14,7 @@ router.put("/add-book-to-favourite", authenticateToken, async (req, res) => {
     if (isBookFavourite) {
       return res.status(200).json({ message: "Book is already in favourites", });
     }
-    await User.findByIdAndUpdate(id,{ $push: { favourites: bookid } });
+    await User.findByIdAndUpdate(req.user.id,{ $addToSet: { favourites: bookid } });
     return res.status(200).json({ message: "Book added to favourites", });
   } catch (error) {
     console.log(error);
@@ -25,14 +25,14 @@ router.put("/add-book-to-favourite", authenticateToken, async (req, res) => {
 // Delete book from favourites
 router.delete("/remove-book-from-favourite", authenticateToken, async (req, res) => {
   try {
-    const { bookid, id } = req.headers;
-    const userData = await User.findById(id);
+    const { bookid } = req.headers;
+    const userData = await User.findById(req.user.id);
     if (!userData) {
       return res.status(404).json({ message: "User not found" });
     }
     const isBookFavourite = userData.favourites ? userData.favourites.some(fav => fav.toString() === bookid) : false;
     if (isBookFavourite) {
-         await User.findByIdAndUpdate(id,{ $pull: { favourites: bookid } });
+         await User.findByIdAndUpdate(req.user.id,{ $pull: { favourites: bookid } });
     }
     return res.status(200).json({ message: "Book removed from favourites", });
   } catch (error) {
@@ -44,8 +44,7 @@ router.delete("/remove-book-from-favourite", authenticateToken, async (req, res)
 //Get favourite books of a particular user
 router.get("/get-favourite-books", authenticateToken, async (req, res) => {
   try {
-    const { bookid, id } = req.headers;
-    const userData = await User.findById(id).populate("favourites");
+    const userData = await User.findById(req.user.id).populate("favourites");
     if (!userData) {
       return res.status(404).json({ message: "User not found" });
     }
